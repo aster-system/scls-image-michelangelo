@@ -38,13 +38,19 @@ namespace scls {
     void scalar_field_2d_colored(Image image, Formula_Base_Field* formula, Plane_Base* base);
 
     // Do an arrowed vector field
-    void vector_field_2d(Image image, const std::vector<Formula_Base_Template<Double>*>& formula_x, const std::vector<Formula_Base_Template<Double>*>& formula_y, Plane_Base* base, std::vector<Point_2D> arrow_starts);
-    void vector_field_2d(Image image, const std::vector<Formula_Base_Field*>& formula_x, const std::vector<Formula_Base_Field*>& formula_y, Plane_Base* base, std::vector<Point_2D> arrow_starts);
+    void vector_field_2d(Image image, const std::vector<Formula_Base_Template<Double>*>& formula_x, const std::vector<Formula_Base_Template<Double>*>& formula_y, Plane_Base* base, Color arrows_color, int arrows_width, std::vector<Point_2D> arrow_starts);
+    void vector_field_2d(Image image, const std::vector<Formula_Base_Field*>& formula_x, const std::vector<Formula_Base_Field*>& formula_y, Plane_Base* base, Color arrows_color, int arrows_width, std::vector<Point_2D> arrow_starts);
     void vector_field_2d(Image image, std::vector<Formula_Base_Field*> formula_x, std::vector<Formula_Base_Field*> formula_y, Plane_Base* base);
     void vector_field_2d(Image image, Formula_Base_Field* formula_x, Formula_Base_Field* formula_y, scls::Plane_Base* base);
 
     // Do an arrow-linked vector field
     void vector_field_2d_link(Image image, Formula_Base_Field* formula_x, Formula_Base_Field* formula_y, Plane_Base* base);
+
+    // Draw the gradient of a scalar field
+    void scalar_field_2d_gradient(Image image, Formula_Base_Field* formula, Plane_Base* base);
+
+    // Draw the divergence of a vector field
+    void vector_field_2d_divergence(Image image, Formula_Base_Field* formula_x, Formula_Base_Field* formula_y, Plane_Base* base);
 }
 
 #endif // SCLS_IMAGE_MATH_FIELD

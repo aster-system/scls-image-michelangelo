@@ -135,17 +135,6 @@ namespace scls {
         // Nodes in the tree
         std::vector<std::shared_ptr<Node_Base>> a_nodes;
     };
-
-    // Draws the graph of a function
-    void draw_function_graph(Image img, Extendable_Formula_Base* f, Plane_Base*, Color color, double start_x, double end_x);
-    void draw_function_graph(Image img, Extendable_Formula_Base* f, Plane_Base* b, double start_x, double end_x);
-    void draw_function_graph(Image img, Extendable_Formula_Base* f, Plane_Base* b);
-    void draw_function_graph(Image img, std::string f, Plane_Base* b);
-    void draw_function_graph(Image img, std::string f, Plane_Base* b, Color graph_color);
-    void draw_function_graph(Image img, Formula_Base_Field* f, Plane_Base* b, Color graph_color, double start_x, double end_x, double line_width);
-    void draw_function_graph(Image img, Formula_Base_Field* f, Plane_Base* b, Color graph_color, double start_x, double end_x);
-    void draw_function_graph(Image img, Formula_Base_Field* f, Plane_Base* b, Color graph_color);
-    void draw_function_graph(Image img, Formula_Base_Field* f, Plane_Base* b);
 }
 
 #endif // SCLS_IMAGE_GRAPH

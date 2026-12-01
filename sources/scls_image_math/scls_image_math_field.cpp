@@ -29,13 +29,13 @@
 // The namespace "scls" is used to simplify the all.
 namespace scls {
 	// Point in a grid
-	std::vector<scls::Point_2D> points_grid(int image_width, int image_height) {
+	std::vector<Point_2D> points_grid(int image_width, int image_height) {
         // Datas
-        int start_x_pixel = 50;
-        int start_y_pixel = 50;
-        int step_x_pixel = 100;
-        int step_y_pixel = 100;
-        std::list<scls::Point_2D> arrow_starts_list;
+        int start_x_pixel = 36;
+        int start_y_pixel = 36;
+        int step_x_pixel = 72;
+        int step_y_pixel = 72;
+        std::list<Point_2D> arrow_starts_list;
         std::size_t arrow_starts_list_n = 0;
 
         // Browse the image
@@ -43,7 +43,7 @@ namespace scls {
         int current_y_pixel = start_y_pixel;
         while(current_y_pixel < image_height) {
             while(current_x_pixel < image_width) {
-            	arrow_starts_list.push_back(scls::Point_2D(current_x_pixel, current_y_pixel));
+            	arrow_starts_list.push_back(Point_2D(current_x_pixel, current_y_pixel));
             	arrow_starts_list_n++;
             	current_x_pixel += step_x_pixel;
             }
@@ -52,13 +52,13 @@ namespace scls {
         }
 
         // List to vector
-        std::vector<scls::Point_2D> arrow_starts = std::vector<scls::Point_2D>(arrow_starts_list_n);
+        std::vector<Point_2D> arrow_starts = std::vector<Point_2D>(arrow_starts_list_n);
         for(std::size_t i = 0;i<arrow_starts_list_n;i++){arrow_starts[i] = arrow_starts_list.front();arrow_starts_list.pop_front();}
         return arrow_starts;
 	}
 
 	// Do a colored scalar field
-    void scalar_field_2d_colored(scls::Image image, scls::Formula_Base_Field* formula, scls::Plane_Base* base) {
+    void scalar_field_2d_colored(Image image, Formula_Base_Field* formula, Plane_Base* base) {
         // Datas
 
         // Browse the image
@@ -68,22 +68,26 @@ namespace scls {
                 Double x = base->canonical_x_to_base_x(x_pixel);
                 Double y = base->canonical_y_to_base_y(image.height() - y_pixel);
 
+                // Value
                 double current_value = formula->replace_unknowns_formula("x", &x).get()->replace_unknowns_formula("y", &y).get()->value_to_double();
-                if(current_value > 0 ){image.set_pixel(x_pixel, y_pixel, scls::Color(75.0 * current_value, 0, 0));}
-                else{image.set_pixel(x_pixel, y_pixel, scls::Color(0, 0, 100.0 * -current_value));}
+                current_value = (std::atan(current_value / 5.0) / (scls::pi / 2.0)) * 5.0;
+
+                // Pixel
+                if(current_value > 0){image.set_pixel(x_pixel, y_pixel, Color(50.0 * current_value, 0, 0));}
+                else{image.set_pixel(x_pixel, y_pixel, Color(0, 0, -50.0 * current_value));}
             }
         }
     }
 
     // Do an arrowed vector field
-    void vector_field_2d(Image image, const std::vector<Formula_Base_Template<Double>*>& formula_x, const std::vector<Formula_Base_Template<Double>*>& formula_y, Plane_Base* base, std::vector<Point_2D> arrow_starts) {
-        std::vector<scls::Formula_Base_Field*> xs = std::vector<scls::Formula_Base_Field*>(formula_x.size());
-        std::vector<scls::Formula_Base_Field*> ys = std::vector<scls::Formula_Base_Field*>(formula_y.size());
+    void vector_field_2d(Image image, const std::vector<Formula_Base_Template<Double>*>& formula_x, const std::vector<Formula_Base_Template<Double>*>& formula_y, Plane_Base* base, Color arrows_color, int arrows_width, std::vector<Point_2D> arrow_starts) {
+        std::vector<Formula_Base_Field*> xs = std::vector<Formula_Base_Field*>(formula_x.size());
+        std::vector<Formula_Base_Field*> ys = std::vector<Formula_Base_Field*>(formula_y.size());
         for(std::size_t i = 0;i<formula_x.size();i++){xs[i] = formula_x.at(i);}
         for(std::size_t i = 0;i<formula_y.size();i++){ys[i] = formula_y.at(i);}
-        vector_field_2d(image, xs, ys, base, arrow_starts);
+        vector_field_2d(image, xs, ys, base, arrows_color, arrows_width, arrow_starts);
     }
-    void vector_field_2d(scls::Image image, const std::vector<scls::Formula_Base_Field*>& formula_x, const std::vector<scls::Formula_Base_Field*>& formula_y, scls::Plane_Base* base, std::vector<scls::Point_2D> arrow_starts) {
+    void vector_field_2d(Image image, const std::vector<Formula_Base_Field*>& formula_x, const std::vector<Formula_Base_Field*>& formula_y, Plane_Base* base, Color arrows_color, int arrows_width, std::vector<Point_2D> arrow_starts) {
     	// Browse the image
 		for(std::size_t i = 0;i<arrow_starts.size();i++) {
 			// Get the position
@@ -93,25 +97,25 @@ namespace scls {
 			Double current_y = base->canonical_y_to_base_y(current_y_pixel);
 
 			// Get the needed vector
-			scls::Fraction current_value_x = 0;
-			scls::Fraction current_value_y = 0;
+			Fraction current_value_x = 0;
+			Fraction current_value_y = 0;
 			for(std::size_t j = 0;j<formula_x.size();j++){current_value_x += formula_x.at(j)->replace_unknowns_formula("x", &current_x).get()->replace_unknowns_formula("y", &current_y).get()->value_to_double();}
 			for(std::size_t j = 0;j<formula_y.size();j++){current_value_y += formula_y.at(j)->replace_unknowns_formula("x", &current_x).get()->replace_unknowns_formula("y", &current_y).get()->value_to_double();}
 			int current_value_x_pixel = current_value_x.to_double() * 40.0;
 			int current_value_y_pixel = current_value_y.to_double() * 40.0;
 
-			image.image()->draw_arrow(current_x_pixel, image.height() - current_y_pixel, current_x_pixel + current_value_x_pixel, image.height() - (current_y_pixel + current_value_y_pixel), scls::Color(255, 255, 255), 0.3, 6);
+			image.image()->draw_arrow(current_x_pixel, image.height() - current_y_pixel, current_x_pixel + current_value_x_pixel, image.height() - (current_y_pixel + current_value_y_pixel), arrows_color, 0.3, arrows_width);
 		}
     }
-    void vector_field_2d(scls::Image image, std::vector<scls::Formula_Base_Field*> formula_x, std::vector<scls::Formula_Base_Field*> formula_y, scls::Plane_Base* base) {
+    void vector_field_2d(Image image, std::vector<Formula_Base_Field*> formula_x, std::vector<Formula_Base_Field*> formula_y, Plane_Base* base) {
         // Field
-    	std::vector<scls::Point_2D> arrow_starts = points_grid(image.width(), image.height());
-        vector_field_2d(image, formula_x, formula_y, base, arrow_starts);
+    	std::vector<Point_2D> arrow_starts = points_grid(image.width(), image.height());
+        vector_field_2d(image, formula_x, formula_y, base, Color(0, 0, 0), 6, arrow_starts);
     }
-    void vector_field_2d(scls::Image image, scls::Formula_Base_Field* formula_x, scls::Formula_Base_Field* formula_y, scls::Plane_Base* base) {vector_field_2d(image, std::vector<scls::Formula_Base_Field*>(1, formula_x), std::vector<scls::Formula_Base_Field*>(1, formula_y), base);}
+    void vector_field_2d(Image image, Formula_Base_Field* formula_x, Formula_Base_Field* formula_y, Plane_Base* base) {vector_field_2d(image, std::vector<Formula_Base_Field*>(1, formula_x), std::vector<Formula_Base_Field*>(1, formula_y), base);}
 
     // Do an arrow-linked vector field
-    void vector_field_2d_link(scls::Image image, scls::Formula_Base* formula_x, scls::Formula_Base* formula_y, scls::Plane_Base* base) {
+    void vector_field_2d_link(Image image, Formula_Base* formula_x, Formula_Base* formula_y, Plane_Base* base) {
         // Datas
         int start_x_pixel = 80;
         int start_y_pixel = 80;
@@ -127,18 +131,41 @@ namespace scls {
                 double current_y = base->canonical_y_to_base_y(current_y_pixel);
 
                 // Get the needed vector
-                scls::Fraction current_value_x = *formula_x->replace_unknowns("x", scls::Fraction::from_double(current_x)).get()->replace_unknowns("y", scls::Fraction::from_double(current_y)).get()->value<scls::Fraction>();
-                scls::Fraction current_value_y = *formula_y->replace_unknowns("x", scls::Fraction::from_double(current_x)).get()->replace_unknowns("y", scls::Fraction::from_double(current_y)).get()->value<scls::Fraction>();
+                Fraction current_value_x = *formula_x->replace_unknowns("x", Fraction::from_double(current_x)).get()->replace_unknowns("y", Fraction::from_double(current_y)).get()->value<Fraction>();
+                Fraction current_value_y = *formula_y->replace_unknowns("x", Fraction::from_double(current_x)).get()->replace_unknowns("y", Fraction::from_double(current_y)).get()->value<Fraction>();
                 int current_value_x_pixel = base->base_x_to_canonical_x(current_value_x.to_double());
                 int current_value_y_pixel = base->base_y_to_canonical_y(current_value_x.to_double());
 
-                image.image()->draw_arrow(current_x_pixel, image.height() - current_y_pixel, current_value_x_pixel, image.height() - (current_value_y_pixel), scls::Color(0, 0, 0), 0.3, 5);
-                //image.draw_line(current_x_pixel, current_y_pixel, current_value_x_pixel, current_value_y_pixel, scls::Color(0, 0, 0), 5);
+                image.image()->draw_arrow(current_x_pixel, image.height() - current_y_pixel, current_value_x_pixel, image.height() - (current_value_y_pixel), Color(0, 0, 0), 0.3, 5);
+                //image.draw_line(current_x_pixel, current_y_pixel, current_value_x_pixel, current_value_y_pixel, Color(0, 0, 0), 5);
 
                 current_x_pixel += step_x_pixel;
             }
             current_x_pixel = start_x_pixel;
             current_y_pixel += step_y_pixel;
         }
+    }
+
+    // Draw the gradient of a scalar field
+    void scalar_field_2d_gradient(Image image, scls::Formula_Base_Field* formula, scls::Plane_Base* base) {
+        std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_x = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
+        scls::derivate(f_x.get(), formula, std::string("x"));
+
+        std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_y = scls::string_to_algebra_element<Formula_Base_Template<Double>>("0");
+        derivate(f_y.get(), formula, std::string("y"));
+
+        vector_field_2d(image, f_x.get(), f_y.get(), base);
+    }
+
+    // Draw the divergence of a vector field
+    void vector_field_2d_divergence(Image image, Formula_Base_Field* formula_x, Formula_Base_Field* formula_y, Plane_Base* base) {
+        std::shared_ptr<Formula_Base_Template<Double>> f_x = string_to_algebra_element<Formula_Base_Template<Double>>("0");
+        derivate(f_x.get(), formula_x, std::string("x"));
+
+        std::shared_ptr<Formula_Base_Template<Double>> f_y = string_to_algebra_element<Formula_Base_Template<Double>>("0");
+        derivate(f_y.get(), formula_y, std::string("y"));
+
+        f_x.get()->operate(f_y.get(), "+");
+        scalar_field_2d_colored(image, f_x.get(), base);
     }
 }

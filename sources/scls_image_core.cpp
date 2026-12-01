@@ -642,8 +642,10 @@ namespace scls {
     std::shared_ptr<__Image_Base> __Image_Base::copy_image(){std::shared_ptr<__Image_Base> to_return = std::make_shared<__Image_Base>();to_return.get()->a_height = a_height;to_return.get()->a_width = a_width;to_return.get()->free_memory();to_return.get()->a_pixels.reset(new Bytes_Set(0));to_return.get()->a_pixels.get()->add_datas(*a_pixels.get());return to_return;};
 
     // Create the editing mask
-    void __Image_Base::__create_editing_mask(std::shared_ptr<Bytes_Set>& current_datas, int width, int height){current_datas.reset(new Bytes_Set(width * height));}
+    #define SCLS_IMAGE_CORE_MASK_PIXEL_SIZE_IN_BYTES 4
+    void __Image_Base::__create_editing_mask(std::shared_ptr<Bytes_Set>& current_datas, int width, int height){current_datas.reset(new Bytes_Set(width * height * SCLS_IMAGE_CORE_MASK_PIXEL_SIZE_IN_BYTES));}
     void __Image_Base::create_editing_mask(){__create_editing_mask(a_editing_mask, width(), height());}
+    void __Image_Base::reset_editing_mask(){for (int i = 0; i < width() * height(); i++) {a_editing_mask.get()->put_uint(0, i * SCLS_IMAGE_CORE_MASK_PIXEL_SIZE_IN_BYTES);}}
     // Create the memory needed
     void __Image_Base::__create_memory(std::shared_ptr<Bytes_Set>& current_datas, int width, int height){__free_memory(current_datas);current_datas.reset(new Bytes_Set(__buffer_size(width, height)));};
     void __Image_Base::create_memory(){__create_memory(a_pixels, width(), height());};
@@ -679,15 +681,8 @@ namespace scls {
         else {__fill_pixel_part(current_datas, 0, width * height, red, green, blue, alpha);}
 
         // Mask
-        bool use_mask = false;
-        if(use_mask){
-            create_editing_mask();
-
-            // Fill with 0
-            for (int i = 0; i < width * height; i++) {
-                a_editing_mask.get()->set_data_at(i, 0);
-            }
-        }
+        bool use_mask = true;
+        if(use_mask){create_editing_mask();reset_editing_mask();}
     }
 
     // Fill a part of pixel
@@ -1007,6 +1002,9 @@ namespace scls {
         set_pixel_rgba_directly(position, red, green, blue, alpha, multiplier);
     }
     void __Image_Base::set_pixels(const std::vector<Point_2D>& points, Color c){for(std::size_t i = 0;i<points.size();i++){set_pixel(points.at(i).x(), points.at(i).y(), c.red(), c.green(), c.blue(), c.alpha());}}
+
+    // Update the editing part
+    void __Image_Base::update_editing(){if(a_editing_change_next_value){if(a_editing_value == 0b11111111111111111111111111111111){a_editing_value = 1;reset_editing_mask();}else{a_editing_value++;}}else{a_editing_change_next_value=!a_editing_change_next_value;}}
 
     // Returns if the image use alpha or not
     bool __Image_Base::use_alpha() const {return color_type() == SCLS_IMAGE_RGBA;};
@@ -1436,6 +1434,11 @@ namespace scls {
         fill_oval(x_center, y_center, radius_x, radius_y, red, green, blue, alpha, 0, 0, 0, 0, 0);
     }
     void __Image_Base::fill_oval(int x_center, int y_center, double radius_x, double radius_y, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, double border_radius, unsigned char border_red, unsigned char border_green, unsigned char border_blue, unsigned char border_alpha) {
+    	// Editing
+        update_editing();
+        void (scls::__Image_Base::*function_for_pixel_use)(unsigned int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned char) = &scls::__Image_Base::paste_pixel_rgba_directly_with_editing_mask;
+        if(a_editing_mask.get() == 0){function_for_pixel_use = &scls::__Image_Base::paste_pixel_rgba_directly;}
+
     	// Datas for the oval
     	double oval_maximum_x = x_center + radius_x;
     	double oval_minimum_x = x_center - radius_x;
@@ -1480,6 +1483,7 @@ namespace scls {
     	a_minimum_y_ld = height();
 
     	// Loop
+    	a_minimum_x_ld = current_x_pixel;a_maximum_x_ld = current_x_pixel + radius_x_pixel_max - 1;
     	for(int i = offset_start_x;i<radius_x_pixel_max;i++) {
     		// Height of the disk witho border
     		double proportion_corrected = (round(oval_x_proportion * radius_x * 2) - 0.5) / (radius_x * 2);
@@ -1519,11 +1523,11 @@ namespace scls {
     		int needed_components = components();int to_remove = needed_components * width();
     		unsigned int position = ((y_center - current_y_offset_y_minus) * width() + current_x_pixel) * needed_components * (bit_depht() / 8.0);
     		for(int j = current_y_offset_y_minus;j<current_height_without_border_in_pixel_y_minus;j++) {
-				set_pixel_rgba_directly(position, red, green, blue, alpha, 1);
+				(this->*function_for_pixel_use)(position, red, green, blue, alpha, 1);
 				position -= to_remove;
 			}
 			for(int j = std::max(current_y_offset_y_minus, current_height_without_border_in_pixel_y_minus);j<current_height_in_pixel_y_minus;j++) {
-				set_pixel_rgba_directly(position, border_red, border_green, border_blue, border_alpha, 1);
+				(this->*function_for_pixel_use)(position, border_red, border_green, border_blue, border_alpha, 1);
 				position -= to_remove;
 			}
 
@@ -1532,17 +1536,17 @@ namespace scls {
 
     		// Pixels Y+
     		position = ((y_center + current_y_offset_y_plus + 1) * width() + current_x_pixel) * components() * (bit_depht() / 8.0);
-    		for(int j = current_y_offset_y_plus;j<current_height_without_border_in_pixel_y_plus;j++) {
-				set_pixel_rgba_directly(position, red, green, blue, alpha, 1);
+    		for(int j = current_y_offset_y_plus + 1;j<current_height_without_border_in_pixel_y_plus;j++) {
+				(this->*function_for_pixel_use)(position, red, green, blue, alpha, 1);
 				position += to_remove;
 			}
-			for(int j = std::max(current_y_offset_y_plus, current_height_without_border_in_pixel_y_plus);j<current_height_in_pixel_y_plus;j++) {
-				set_pixel_rgba_directly(position, border_red, border_green, border_blue, border_alpha, 1);
+			for(int j = std::max(current_y_offset_y_plus + 1, current_height_without_border_in_pixel_y_plus);j<current_height_in_pixel_y_plus;j++) {
+				(this->*function_for_pixel_use)(position, border_red, border_green, border_blue, border_alpha, 1);
 				position += to_remove;
 			}
 
 			// Max LD
-			a_maximum_y_ld = std::max(a_maximum_y_ld, static_cast<double>((y_center + current_y_offset_y_plus + 1) + current_height_in_pixel_y_plus));
+			a_maximum_y_ld = std::max(a_maximum_y_ld, static_cast<double>((y_center + current_y_offset_y_plus) + current_height_in_pixel_y_plus));
 
     		// Continue
     		current_x_pixel++;
@@ -1565,7 +1569,7 @@ namespace scls {
     void __Image_Base::fill_circle(int x_center, int y_center, double radius, Color color){fill_circle(x_center,y_center,radius,color.red(),color.green(),color.blue(),color.alpha());};
     void __Image_Base::fill_circle(int x_center, int y_center, double radius_x, double radius_y, double angle, double angle_start, double angle_end, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, double border_radius, unsigned char border_red, unsigned char border_green, unsigned char border_blue, unsigned char border_alpha) {
         // Editing
-        if(a_editing_change_next_value){a_editing_value++;}else{a_editing_change_next_value=!a_editing_change_next_value;}
+        update_editing();
         void (scls::__Image_Base::*function_for_pixel_use)(unsigned int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned char) = &scls::__Image_Base::paste_pixel_rgba_directly_with_editing_mask;
         if(a_editing_mask.get() == 0){function_for_pixel_use = &scls::__Image_Base::paste_pixel_rgba_directly;}
 
@@ -2219,7 +2223,7 @@ namespace scls {
         }
 
         // Editing
-        if(a_editing_change_next_value){a_editing_value++;}else{a_editing_change_next_value=!a_editing_change_next_value;}
+        update_editing();
         void (scls::__Image_Base::*function_for_pixel_use)(int, int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned short) = &scls::__Image_Base::set_pixel_with_editing_mask;
         if(a_editing_mask.get() == 0){function_for_pixel_use = &scls::__Image_Base::set_pixel;}
 
@@ -2451,7 +2455,7 @@ namespace scls {
         }
 
         // Editing
-        if(a_editing_change_next_value){a_editing_value++;}else{a_editing_change_next_value=!a_editing_change_next_value;}
+        update_editing();
         void (scls::__Image_Base::*function_for_pixel_use)(int, int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned short) = &scls::__Image_Base::set_pixel_with_editing_mask;
         if(a_editing_mask.get() == 0){function_for_pixel_use = &scls::__Image_Base::set_pixel;}
 
@@ -2471,20 +2475,30 @@ namespace scls {
 
             // Draw the line
             if(line_width % 2 == 1){y_2++;}
-            int mid_line_width = std::floor(static_cast<double>(line_width) / 2.0);x_1 -= mid_line_width;
-            a_editing_change_next_value = false;fill_rect(x_1, y_1, line_width, (y_2 - y_1), red, green, blue, alpha);
+            int mid_line_width = std::floor(static_cast<double>(line_width) / 2.0);
 
             // Draw the extremity
             if(extremity_type == 0) {
-                x_1 += mid_line_width;mid_line_width = round(static_cast<double>(line_width) / 2.0);
                 a_editing_change_next_value = false;fill_oval(x_1, y_1, mid_line_width, mid_line_width, red, green, blue, alpha);
                 a_editing_change_next_value = false;fill_oval(x_1, y_2, mid_line_width, mid_line_width, red, green, blue, alpha);
+                x_1 -= mid_line_width;
+
+                // Reset X
+                if(a_state_ld == 0) {
+                    x_1 = a_minimum_x_ld + 1;
+                    x_2 = a_minimum_x_ld + 1;
+                    line_width = a_maximum_x_ld - a_minimum_x_ld;
+                }
             }
             else if(extremity_type == 1) {
                 y_1 -= mid_line_width;
                 a_editing_change_next_value = false;fill_rect(x_1, y_1, line_width, mid_line_width, red, green, blue, alpha);
                 a_editing_change_next_value = false;fill_rect(x_1, y_2, line_width, mid_line_width, red, green, blue, alpha);
+                y_1 += mid_line_width;
             }
+
+            // Draw the line
+            a_editing_change_next_value = false;fill_rect(x_1, y_1, line_width, (y_2 - y_1), red, green, blue, alpha);
         }
         else if(y_1 == y_2) {
             // Check the Y position
@@ -2768,7 +2782,7 @@ namespace scls {
     void __Image_Base::fill_rect(int x, int y, unsigned short width, unsigned short height, Color color) {fill_rect(x, y, width, height, color.red(), color.green(), color.blue(), color.alpha());}
     void __Image_Base::fill_rect(int x, int y, unsigned short rect_width, unsigned short rect_height, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha) {
         // Editing
-        if(a_editing_change_next_value){a_editing_value++;}else{a_editing_change_next_value=!a_editing_change_next_value;}
+        update_editing();
         void (scls::__Image_Base::*function_for_pixel_use)(unsigned int, unsigned char, unsigned char, unsigned char, unsigned char, unsigned char) = &scls::__Image_Base::paste_pixel_rgba_directly_with_editing_mask;
         if(a_editing_mask.get() == 0){function_for_pixel_use = &scls::__Image_Base::paste_pixel_rgba_directly;}
 
@@ -2827,6 +2841,9 @@ namespace scls {
             y_1 = temp;
         }
 
+        // Editing
+        update_editing();
+
         // Calculate the datas for the X1 to X2 line
         double distance_x_1_2 = static_cast<double>(x_2 - x_1);
         double distance_y_1_2 = static_cast<double>(y_2 - y_1);
@@ -2853,7 +2870,7 @@ namespace scls {
         // Create the first line
         int iter = 0; int iter_total = 0;
         while(actual_x < x_2) {
-            draw_line(actual_x, actual_y + total_added_y, actual_x, actual_y + actual_y_added, red, green, blue, alpha, 1, 2);
+            a_editing_change_next_value=false;draw_line(actual_x, actual_y + total_added_y, actual_x, actual_y + actual_y_added, red, green, blue, alpha, 1, 2);
             actual_x++; total_added_y += all_x_1_3[iter_total];
             iter++; iter_total++; if(iter < static_cast<int>(all_x_1_2.size())){actual_y_added += all_x_1_2[iter];}
         }
@@ -2862,7 +2879,7 @@ namespace scls {
         if(static_cast<int>(all_x_2_3.size()) > 0){actual_y_added = distance_y_1_2 - all_x_2_3[0];}
         while(actual_x < x_3) {
             actual_y_added += all_x_2_3[iter];
-            draw_line(actual_x, actual_y + total_added_y, actual_x, actual_y + actual_y_added, red, green, blue, alpha, 1, 2);
+            a_editing_change_next_value=false;draw_line(actual_x, actual_y + total_added_y, actual_x, actual_y + actual_y_added, red, green, blue, alpha, 1, 2);
             actual_x++; total_added_y += all_x_1_3[iter_total];
             iter++; iter_total++;
         }
@@ -3040,7 +3057,7 @@ namespace scls {
     void __Image_Base::paste_top_center(__Image_Base* to_paste, double offset_y, double opacity){paste(to_paste, width() / 2 - to_paste->width() / 2, offset_y, opacity);}
 
     // Paste datas to a specific pixel
-    void __Image_Base::paste_pixel_rgba_directly_with_editing_mask(unsigned int position, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, unsigned char multiplier) {if(a_editing_mask.get()->data_at_directly(position / static_cast<unsigned int>(components())) != a_editing_value){a_editing_mask.get()->set_data_at_directly(position / static_cast<unsigned int>(components()), a_editing_value);paste_pixel_rgba_directly(position, red, green, blue, alpha, multiplier);}}
+    void __Image_Base::paste_pixel_rgba_directly_with_editing_mask(unsigned int position, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, unsigned char multiplier) {if(a_editing_mask.get()->extract_uint((position / static_cast<unsigned int>(components())) * SCLS_IMAGE_CORE_MASK_PIXEL_SIZE_IN_BYTES) != a_editing_value){a_editing_mask.get()->put_uint(a_editing_value, (position / static_cast<unsigned int>(components())) * SCLS_IMAGE_CORE_MASK_PIXEL_SIZE_IN_BYTES);paste_pixel_rgba_directly(position, red, green, blue, alpha, multiplier);}}
     void __Image_Base::paste_pixel_rgba_directly(unsigned int position, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, unsigned char multiplier){
         if(alpha == 255 && static_cast<unsigned char>(a_pixels->data_at_directly(position + 3 * multiplier)) == 255){
             // No need to hard calculation

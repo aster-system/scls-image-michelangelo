@@ -314,6 +314,8 @@ namespace scls {
         void create_editing_mask();
         void create_memory();
         void free_memory();
+        void reset_editing_mask();
+        void update_editing();
 		// Fills the image with one color
 		void __fill(std::shared_ptr<Bytes_Set>& current_datas, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, int width, int height);
 		void fill(unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha = 255);
@@ -557,7 +559,7 @@ namespace scls {
         // Editing mask / value
 		std::shared_ptr<Bytes_Set> a_editing_mask;
 		bool a_editing_change_next_value = true;
-		char a_editing_value = 0;
+		unsigned int a_editing_value = 0;
 
     private:
         // Temporary methods used while waiting for optimize versions

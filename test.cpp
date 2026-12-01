@@ -51,10 +51,10 @@ void van_der_pol_oscillator(scls::Physic_Object* object, scls::Formula_Base* for
 void test_draw_oval() {
     scls::Image img = scls::Image(2000, 2000, scls::Color(255, 255, 255));
 
-    int x = 100;
+    int x = 1000;
     for(int i = 0;i<10;i++) {
         int radius = i + 1;
-        //img.image()->fill_oval(x, 100, radius, radius, 255, 0, 0, 255, 0, 0, 0, 0, 0);
+        img.image()->fill_oval(x, 1000, radius, radius, 255, 0, 0, 255, 0, 0, 0, 0, 0);
         x += radius * 4;
     }
 
@@ -94,9 +94,11 @@ void test_draw_lines() {
     img.draw_line(600, 1600, 1000, 2100, scls::Color(0, 0, 0, 255), 15);
     img.draw_line(500, 1700, 1000, 2100, scls::Color(0, 0, 0, 255), 15);
 
-    // 1
+    // 2
     img.draw_line(700, 700, 800, 750, scls::Color(0, 0, 0, 255), 2);
     img.draw_line(700, 700, 750, 800, scls::Color(0, 0, 0, 255), 2);
+    img.draw_line(850, 700, 850, 800, scls::Color(0, 0, 0, 255), 2);
+    img.draw_line(700, 600, 800, 600, scls::Color(0, 0, 0, 255), 2);
 
     // 5
     img.draw_line(500, 500, 600, 550, scls::Color(0, 0, 0, 255), 5);
@@ -117,33 +119,13 @@ void test_draw_lines() {
     img.save_png("./tests/l.png");
 }
 
-void scalar_field_2d_gradient(scls::Image image, scls::Formula_Base_Field* formula, scls::Plane_Base* base) {
-	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_x = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
-	scls::derivate(f_x.get(), formula, std::string("x"));
-
-	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_y = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
-	scls::derivate(f_y.get(), formula, std::string("y"));
-
-	vector_field_2d(image, f_x.get(), f_y.get(), base);
-}
-
-void vector_field_2d_divergence(scls::Image image, scls::Formula_Base_Field* formula_x, scls::Formula_Base_Field* formula_y, scls::Plane_Base* base) {
-	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_x = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
-	scls::derivate(f_x.get(), formula_x, std::string("x"));
-
-	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> f_y = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
-	scls::derivate(f_y.get(), formula_y, std::string("y"));
-
-	f_x.get()->operate(f_y.get(), "+");
-	std::cout << "U " << f_x.get()->to_std_string(0) << std::endl;
-	scalar_field_2d_colored(image, f_x.get(), base);
-}
-
 scls::Complex temp(scls::Complex c){return (c - scls::Complex(3)) * (c - scls::Complex(-3)) * (c - scls::Complex(0, 3)) * (c - scls::Complex(0, -3));}
 int main() {
-	//test_draw_lines();
+    //test_draw_oval();
 
-	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
+	test_draw_lines();
+
+	/*std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
 	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> temp = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("x*x*x*x*y");
 	scls::derivate(td.get(), temp.get(), std::string("x"));
 	std::cout << "U " << td.get()->to_std_string(0) << std::endl;
