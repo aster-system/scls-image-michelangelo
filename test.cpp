@@ -123,7 +123,12 @@ scls::Complex temp(scls::Complex c){return (c - scls::Complex(3)) * (c - scls::C
 int main() {
     //test_draw_oval();
 
-	test_draw_lines();
+	//test_draw_lines();
+
+	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("3*x*x+2*x+1");
+	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td_2 = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("derivative(3*x*x+2*x+2)");
+	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td_3 = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("derivative(derivative(3*x*x+2*x+2))");
+	std::cout << "U " << td.get()->to_std_string(0) << std::endl << td_2.get()->to_std_string(0) << std::endl << td_3.get()->to_std_string(0) << std::endl;
 
 	/*std::shared_ptr<scls::Formula_Base_Template<scls::Double>> td = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("0");
 	std::shared_ptr<scls::Formula_Base_Template<scls::Double>> temp = scls::string_to_algebra_element<scls::Formula_Base_Template<scls::Double>>("x*x*x*x*y");
