@@ -247,9 +247,10 @@ namespace scls {
             style.set_alignment_horizontal(needed_alignment);return true;
         }
         else if(attribute->name == "background_color") {style.set_background_color(scls::Color::from_std_string(attribute->value));return true;}
-        else if(attribute->name == std::string("color")) {style.set_color(scls::Color::from_std_string(attribute->value));return true;}
+        else if(attribute->name == std::string_view("color")) {style.set_color(scls::Color::from_std_string(attribute->value));return true;}
         else if(attribute->name == std::string_view("font")){std::string needed_font = attribute->value;if(contains_system_font(needed_font)){style.set_font(needed_font);}else{print("SCLS Image" ,"Warning", "The \"" + needed_font + "\" does not exist.");}}
-        else if(attribute->name == std::string("max_width")) {style.set_max_width(std::stoi(attribute->value));return true;}
+        else if(attribute->name == std::string_view("font_size")){style.set_font_size(std::stoi(attribute->value));}
+        else if(attribute->name == std::string_view("max_width")) {style.set_max_width(std::stoi(attribute->value));return true;}
         return false;
     }
     void text_style_from_xml(std::shared_ptr<XML_Text_Base> content, Text_Style style) {

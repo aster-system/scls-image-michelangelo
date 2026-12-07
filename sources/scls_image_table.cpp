@@ -342,27 +342,29 @@ namespace scls {
         std::string current_balise_name = xml.get()->xml_balise_name();
         std::vector<scls::XML_Attribute>& attributes = xml.get()->xml_balise_attributes();
         if(current_balise_name == "case" || current_balise_name == "case_plus"){
+            // Pre-handling style
+            scls::Text_Style case_style = needed_style.new_child();case_style.set_border_width(0);
+            case_style.set_font_size(needed_style.font_size());
+
             scls::Color background_color = scls::Color(255, 255, 255);
             scls::Color color = scls::Color(255, 255, 255);bool color_used = false;
             std::string content = std::string();bool content_used = false;
-            scls::Text_Style case_style = needed_style.new_child();case_style.set_border_width(0);
             int height = 1;int width = 1;bool right_border = true;int x = 0;int y = 0;
             for(int i = 0;i<static_cast<int>(attributes.size());i++) {
-                if(attributes[i].name == std::string("background_color")){background_color = scls::Color::from_std_string(attributes[i].value);}
+                if(attributes[i].name == std::string_view("background_color")){background_color = scls::Color::from_std_string(attributes[i].value);}
                 else if(!scls::text_style_from_xml_attribute(&attributes[i], case_style)) {
-                    if(attributes[i].name == std::string("color")){color = scls::Color::from_std_string(attributes[i].value);color_used=true;}
-                    else if(attributes[i].name == std::string("content")){content = attributes[i].value;content_used=true;}
-                    else if(attributes[i].name == std::string("height")){height = std::stoi(attributes[i].value);}
-                    else if(attributes[i].name == std::string("right_border")){if(attributes[i].value==std::string("0")||attributes[i].value==std::string("false")||attributes[i].value==std::string("no")){right_border=false;}}
-                    else if(attributes[i].name == std::string("width")){width = std::stoi(attributes[i].value);}
-                    else if(attributes[i].name == std::string("x")){x = environment->value_double(attributes[i].value);}
-                    else if(attributes[i].name == std::string("y")){y = environment->value_double(attributes[i].value);}
+                    if(attributes[i].name == std::string_view("color")){color = scls::Color::from_std_string(attributes[i].value);color_used=true;}
+                    else if(attributes[i].name == std::string_view("content")){content = attributes[i].value;content_used=true;}
+                    else if(attributes[i].name == std::string_view("height")){height = std::stoi(attributes[i].value);}
+                    else if(attributes[i].name == std::string_view("right_border")){if(attributes[i].value==std::string_view("0")||attributes[i].value==std::string_view("false")||attributes[i].value==std::string_view("no")){right_border=false;}}
+                    else if(attributes[i].name == std::string_view("width")){width = std::stoi(attributes[i].value);}
+                    else if(attributes[i].name == std::string_view("x")){x = environment->value_double(attributes[i].value);}
+                    else if(attributes[i].name == std::string_view("y")){y = environment->value_double(attributes[i].value);}
                 }
             }
 
             // Create the result
             case_style.set_background_color(scls::Color(0, 0, 0, 0));
-            case_style.set_font_size(needed_style.font_size());
             if(color_used){case_style.set_color(color);}
             if(content_used || current_balise_name == "case_plus") {
                 if(current_balise_name == "case_plus"){
