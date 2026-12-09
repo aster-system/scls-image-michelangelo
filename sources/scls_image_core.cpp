@@ -2537,11 +2537,12 @@ namespace scls {
             a_editing_change_next_value = false;fill_rect(x_1, y_1, (x_2 - x_1), line_width, red, green, blue, alpha);
         }
         else {
-            double distance_x = (static_cast<double>(x_2) - static_cast<double>(x_1)) + 1;
-            double distance_y = (static_cast<double>(y_2) - static_cast<double>(y_1)) + 1;
+            double distance_x = (static_cast<double>(x_2) - static_cast<double>(x_1));
+            double distance_y = (static_cast<double>(y_2) - static_cast<double>(y_1));
             if(distance_y == 0){distance_y = 0.000001;}
 
             double x_y_ratio = distance_x / distance_y;
+            distance_x++;distance_y++;
 
             if (abs(x_y_ratio) < 1) {
                 // Normalize positions
