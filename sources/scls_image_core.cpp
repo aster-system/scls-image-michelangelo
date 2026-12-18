@@ -168,6 +168,7 @@ namespace scls {
 	// Image constructor
     __Image_Base::Image::Image(){}
     __Image_Base::Image::Image(std::string path):__Image_Base::Image::Image(std::make_shared<__Image_Base>(path)){}
+    __Image_Base::Image::Image(char* datas, unsigned int format, unsigned short width, unsigned short height):__Image_Base::Image::Image(std::make_shared<__Image_Base>(datas, format, width, height)){}
     __Image_Base::Image::Image(unsigned short width, unsigned short height, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, unsigned int color_type):__Image_Base::Image::Image(std::make_shared<__Image_Base>(width, height, red, green, blue, alpha, color_type)){}
     __Image_Base::Image::Image(unsigned short width, unsigned short height, Color color, unsigned int color_type):__Image_Base::Image::Image(std::make_shared<__Image_Base>(width, height, color, color_type)){}
     __Image_Base::Image::Image(unsigned short width, unsigned short height, Color color):__Image_Base::Image::Image(std::make_shared<__Image_Base>(width, height, color, SCLS_IMAGE_RGBA)){}
@@ -608,8 +609,9 @@ namespace scls {
     // __Image_Base most basic constructor
     __Image_Base::__Image_Base() {};
     // __Image_Base constructor with a path
-    __Image_Base::__Image_Base(std::string path) : __Image_Base() {std::shared_ptr<__Image_Error> final_error = load_from_path(path);if(final_error.get()->has_error()) print("Warning", "SCLS Image \"Michelangelo\"", final_error.get()->to_std_string());};
+    __Image_Base::__Image_Base(std::string path) : __Image_Base() {__Image_Error final_error = load_from_path(path);if(final_error.has_error()) print("Warning", "SCLS Image \"Michelangelo\"", final_error.to_std_string());};
     // __Image_Base constructor from scratch
+    __Image_Base::__Image_Base(char* datas, unsigned int format, unsigned short width, unsigned short height):__Image_Base(){a_pixels = std::make_shared<Bytes_Set>(datas, width * height * (format == SCLS_IMAGE_RGBA ? 4 : 3));a_width = width;a_height = height;}
     __Image_Base::__Image_Base(unsigned short width, unsigned short height, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha, unsigned int color_type) {a_color_type = color_type;a_height = height;a_width = width;fill(red, green, blue, alpha);};
     __Image_Base::__Image_Base(unsigned short width, unsigned short height, Color color, unsigned int color_type) : __Image_Base(width, height, color.red(), color.green(), color.blue(), color.alpha(), color_type) {}
     __Image_Base::__Image_Base(unsigned short width, unsigned short height):__Image_Base(width, height, scls::Color(255, 255, 255)){}
@@ -758,9 +760,9 @@ namespace scls {
     };
 
     // Loads the image from a path
-    std::shared_ptr<__Image_Error> __Image_Base::load_from_path(std::string path) {
-        std::shared_ptr<__Image_Error> to_return = std::make_shared<__Image_Error>();
-        to_return.get()->set_path(path);
+    __Image_Error __Image_Base::load_from_path(std::string path) {
+        __Image_Error to_return = __Image_Error();
+        to_return.set_path(path);
         if (std::filesystem::exists(path) && !std::filesystem::is_directory(path)) {
             // Create the necessary things to read the PNG file
             Bytes_Set file = Bytes_Set();
@@ -771,14 +773,14 @@ namespace scls {
             std::vector<unsigned char> signature = png_signature();
             for (int i = 0; i < static_cast<int>(signature.size()); i++) {
                 if (signature[i] != static_cast<unsigned char>(file_signature[i])) {
-                    to_return.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW_FILE);
+                    to_return.set_value(SCLS_IMAGE_ERROR_UNKNOW_FILE);
                     return to_return;
                 }
             }
 
-            _load_png_file(&file, to_return);
+            _load_png_file(&file, &to_return);
         }
-        else to_return.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW_FILE);
+        else to_return.set_value(SCLS_IMAGE_ERROR_UNKNOW_FILE);
         return to_return;
     };
 
@@ -1094,7 +1096,7 @@ namespace scls {
     }
 
     // Get every chunks into a PNG image
-    void __Image_Base::_load_all_chunks_from_png_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler) {
+    void __Image_Base::_load_all_chunks_from_png_file(Bytes_Set* file, __Image_Error* error_handler) {
         std::vector<_PNG_Chunk> chunks = std::vector<_PNG_Chunk>();
         if (file != 0) {
             // Create the necessary things to read the PNG file
@@ -1122,23 +1124,23 @@ namespace scls {
                 else if (name == "sRGB") { _load_png_sRGB_from_file(file, chunk, error_handler); }
                 else if (name == "bKGD") { // background_color = _load_bKGD_from_file(file, chunk);
                 }
-                else if (name == "PLTE") { error_handler.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW); }
+                else if (name == "PLTE") { error_handler->set_value(SCLS_IMAGE_ERROR_UNKNOW); }
 
                 // Check for an error
-                if(error_handler.get()->has_error()) return;
+                if(error_handler->has_error()) return;
 
                 iter++;
             }
             fill(background_color);
 
             // Not implemented yet
-            if(!(color_type() == SCLS_IMAGE_RGB || color_type() == SCLS_IMAGE_RGBA)) { error_handler.get()->set_value(SCLS_IMAGE_PNG_ERROR_UNKNOW_COLOR_TYPE); return; }
+            if(!(color_type() == SCLS_IMAGE_RGB || color_type() == SCLS_IMAGE_RGBA)) { error_handler->set_value(SCLS_IMAGE_PNG_ERROR_UNKNOW_COLOR_TYPE); return; }
 
             // Load IDAT chunks
             if (a_idat_chunk.size() > 0) { _load_png_IDAT_from_file(file, error_handler); }
-            else error_handler.get()->set_value(SCLS_IMAGE_PNG_ERROR_NO_CHUNK);
+            else error_handler->set_value(SCLS_IMAGE_PNG_ERROR_NO_CHUNK);
         }
-        else { fill(0, 0, 0); error_handler.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW);}
+        else { fill(0, 0, 0); error_handler->set_value(SCLS_IMAGE_ERROR_UNKNOW);}
     }
 
     // Loads the bKGD chunk from a path and returns the color
@@ -1286,10 +1288,10 @@ namespace scls {
             }
         }
     }
-    void __Image_Base::_load_png_IDAT_from_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler) {
+    void __Image_Base::_load_png_IDAT_from_file(Bytes_Set* file, __Image_Error* error_handler) {
         std::vector<_PNG_Chunk>& chunk = a_idat_chunk;
         if (file != 0) {
-            if (a_pixels == 0) { error_handler.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW); return; }
+            if (a_pixels == 0) { error_handler->set_value(SCLS_IMAGE_ERROR_UNKNOW); return; }
 
             // Get the size of the chunks
             int current_size = 0;
@@ -1362,22 +1364,22 @@ namespace scls {
             // Free memory
             delete[] out;
         }
-        else { error_handler.get()->set_value(SCLS_IMAGE_ERROR_UNKNOW); }
+        else { error_handler->set_value(SCLS_IMAGE_ERROR_UNKNOW); }
     }
 
     // Load the pHYS chunk from a path
-    void __Image_Base::_load_png_pHYS_from_file(Bytes_Set* file, _PNG_Chunk chunk, std::shared_ptr<__Image_Error>& error_handler) {
+    void __Image_Base::_load_png_pHYS_from_file(Bytes_Set* file, _PNG_Chunk chunk, __Image_Error* error_handler) {
         if (file != 0 && chunk.name == "pHYs" && chunk.size == 9) {
             // Read into the chunk
             a_physical_height_ratio = file->extract_uint(chunk.position + 4, true);
             a_physical_width_ratio = file->extract_uint(chunk.position, true);
             a_physical_unit = file->data_at(chunk.position + 8);
         }
-        else error_handler.get()->set_value(SCLS_IMAGE_PNG_ERROR_WRONG_PHYS_CHUNK);
+        else error_handler->set_value(SCLS_IMAGE_PNG_ERROR_WRONG_PHYS_CHUNK);
     };
 
     // Load the Image from a PNG file
-    void __Image_Base::_load_png_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler) {
+    void __Image_Base::_load_png_file(Bytes_Set* file, __Image_Error* error_handler) {
         // Check the first chunk of the file
         a_width = file->extract_uint(16, true);
         a_height = file->extract_uint(20, true);
@@ -1388,12 +1390,12 @@ namespace scls {
         a_interlace_method = file->data_at(28);
 
         // Not implemented yet
-        if(bit_depht() != 8) {error_handler.get()->set_value(SCLS_IMAGE_PNG_ERROR_BIT_DEPHT);}
+        if(bit_depht() != 8) {error_handler->set_value(SCLS_IMAGE_PNG_ERROR_BIT_DEPHT);}
         else{_load_all_chunks_from_png_file(file, error_handler);}
     }
 
     // Load the sRGB chunk from a path
-    void __Image_Base::_load_png_sRGB_from_file(Bytes_Set* file, _PNG_Chunk chunk, std::shared_ptr<__Image_Error>& error_handler) {if (file != 0 && chunk.name == "sRGB" && chunk.size == 1) {a_srgb_value = file->data_at(chunk.position);}else{error_handler.get()->set_value(SCLS_IMAGE_PNG_ERROR_WRONG_SRGB_CHUNK);}}
+    void __Image_Base::_load_png_sRGB_from_file(Bytes_Set* file, _PNG_Chunk chunk, __Image_Error* error_handler) {if (file != 0 && chunk.name == "sRGB" && chunk.size == 1) {a_srgb_value = file->data_at(chunk.position);}else{error_handler->set_value(SCLS_IMAGE_PNG_ERROR_WRONG_SRGB_CHUNK);}}
 
     // Returns the signature of a PNG file
     std::vector<unsigned char> __Image_Base::png_signature() {
@@ -2592,6 +2594,7 @@ namespace scls {
                 // Check the positions
                 double actual_x = x_1;double actual_y = y_1;
                 double y_x_ratio = distance_y / distance_x;
+                if(y_x_ratio == 0){y_x_ratio = 0.000001;}
 
                 // Avoid a problems where a circle is not high enough
                 double_mid_line_width = round(double_mid_line_width);

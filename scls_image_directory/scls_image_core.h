@@ -189,6 +189,7 @@ namespace scls {
             // Image constructor
             Image();
             Image(std::string path);
+            Image(char* datas, unsigned int format, unsigned short width, unsigned short height);
             Image(unsigned short width, unsigned short height, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha = 255, unsigned int color_type = SCLS_IMAGE_RGBA);
             Image(unsigned short width, unsigned short height, Color color, unsigned int color_type);
             Image(unsigned short width, unsigned short height, Color color);
@@ -292,6 +293,7 @@ namespace scls {
 		// __Image_Base constructor with a path
 		__Image_Base(std::string path);
 		// __Image_Base constructor from scratch
+		__Image_Base(char* datas, unsigned int format, unsigned short width, unsigned short height);
 		__Image_Base(unsigned short width, unsigned short height, unsigned char red, unsigned char green, unsigned char blue, unsigned char alpha = 255, unsigned int color_type = SCLS_IMAGE_RGBA);
 		__Image_Base(unsigned short width, unsigned short height, Color color, unsigned int color_type = SCLS_IMAGE_RGBA);
 		__Image_Base(unsigned short width, unsigned short height);
@@ -511,22 +513,22 @@ namespace scls {
         Bytes_Set* datas_png();
 
         // Get every chunks into a PNG image
-		void _load_all_chunks_from_png_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler);
+		void _load_all_chunks_from_png_file(Bytes_Set* file, __Image_Error* error_handler);
 		// Loads the bKGD chunk from a path and returns the color
 		static Color _load_bKGD_from_file(Bytes_Set* file, _PNG_Chunk chunk);
         // Load a IDAT chunk grom a path
         void _load_png_IDAT_from_file_rgb(int component_size, int current_line_start_position, int last_line_start_position, int multiplier, int processed_data);
         void _load_png_IDAT_from_file_rgba(int component_size, int current_line_start_position, int last_line_start_position, int multiplier, int processed_data);
-		void _load_png_IDAT_from_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler);
+		void _load_png_IDAT_from_file(Bytes_Set* file, __Image_Error* error_handler);
         // Load the pHYS chunk from a path
-		void _load_png_pHYS_from_file(Bytes_Set* file, _PNG_Chunk chunk, std::shared_ptr<__Image_Error>& error_handler);
+		void _load_png_pHYS_from_file(Bytes_Set* file, _PNG_Chunk chunk, __Image_Error* error_handler);
         // Load the image from a PNG file
-        void _load_png_file(Bytes_Set* file, std::shared_ptr<__Image_Error>& error_handler);
+        void _load_png_file(Bytes_Set* file, __Image_Error* error_handler);
         // Load the sRGB chunk from a path
-        void _load_png_sRGB_from_file(Bytes_Set* file, _PNG_Chunk chunk, std::shared_ptr<__Image_Error>& error_handler);
+        void _load_png_sRGB_from_file(Bytes_Set* file, _PNG_Chunk chunk, __Image_Error* error_handler);
 
         // Loads the image from a path
-		std::shared_ptr<__Image_Error> load_from_path(std::string path);
+		__Image_Error load_from_path(std::string path);
         // Save the image into the PNG format
         void save_png(std::string path);
 
